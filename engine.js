@@ -60,9 +60,28 @@ function intro() {
   $("#panel").innerHTML = `<div class="card" style="text-align:center">
      <div style="font-size:64px">📖</div>
      <div style="font-size:30px;font-weight:700">קְרָא אֶת הַקֶּטַע בְּקוֹל</div>
-     <p style="font-size:22px;color:var(--muted)">לְאַט לְאַט, מִלָּה אַחֲרֵי מִלָּה.<br>אַחַר כָּךְ יֵשׁ ${D.questions.length} שְׁאֵלוֹת.</p>
-     <div class="nav"><button class="btn go" id="start">קָרָאתִי! לַשְּׁאֵלוֹת ⬅</button></div></div>`;
-  $("#start").onclick = () => { qi = 0; question() };
+     <p style="font-size:22px;color:var(--muted)">לְאַט לְאַט, מִלָּה אַחֲרֵי מִלָּה.<br>${D.word ? `אַחַר כָּךְ נִלְמַד מִלָּה חֲדָשָׁה, וְיֵשׁ ${D.questions.length} שְׁאֵלוֹת.` : `אַחַר כָּךְ יֵשׁ ${D.questions.length} שְׁאֵלוֹת.`}</p>
+     <div class="nav"><button class="btn go" id="start">${D.word ? "קָרָאתִי! לַמִּלָּה שֶׁל הַיּוֹם ⬅" : "קָרָאתִי! לַשְּׁאֵלוֹת ⬅"}</button></div></div>`;
+  $("#start").onclick = () => { if (D.word) return wordCard(); qi = 0; question() };
+}
+
+// ---------- מילה ביום: מילה אחת חדשה אחרי הקטע ----------
+function wordCard() {
+  const W = D.word;
+  $("#panel").innerHTML = `<div class="card wordday">
+     <div class="wtag">⭐ הַמִּלָּה שֶׁל הַיּוֹם</div>
+     <div class="wemoji">${W.e || "💡"}</div>
+     <div class="wword" id="ww">${esc(W.w)}</div>
+     <button class="btn ghost" id="wsay">🔊 שְׁמַע אֶת הַמִּלָּה</button>
+     <div class="wbox"><b>מָה זֶה אוֹמֵר?</b><br>${esc(W.mean)}</div>
+     <div class="wbox ex" id="wex"><b>לְמָשָׁל:</b><br>${esc(W.ex)} <span class="wplay">🔊</span></div>
+     <div class="wtry">נַסֵּה לְהַשְׁתַּמֵּשׁ בַּמִּלָּה הַיּוֹם! 😉</div>
+     <div class="nav"><button class="btn go" id="toq">לַשְּׁאֵלוֹת ⬅</button></div></div>`;
+  $("#wsay").onclick = $("#ww").onclick = () => say(W.w);
+  $("#wex").onclick = () => say(W.ex);
+  $("#toq").onclick = () => { qi = 0; question() };
+  burst(40);
+  if (window.innerWidth < 900) $("#panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function question() {
@@ -140,6 +159,7 @@ function finish() {
      <div style="font-size:22px">${score} כּוֹכָבִים מִתּוֹךְ ${total}</div>
      <div class="sticker">${D.sticker}</div>
      <div style="font-size:22px">קִבַּלְתָּ מַדְבֵּקָה חֲדָשָׁה לָאַלְבּוֹם!</div>
+     ${D.word ? `<div class="wbox" style="margin-top:12px">⭐ הַמִּלָּה שֶׁל הַיּוֹם: <b>${esc(D.word.w)}</b> ${D.word.e || ""}</div>` : ""}
      ${D.next && D.next.length ? `<hr style="border:none;border-top:2px dashed var(--line);margin:18px 0">
      <div style="font-size:26px;font-weight:700">עַל מָה תִּרְצֶה לִקְרֹא מָחָר? 🤔</div>
      <div class="topics">${D.next.map((t, i) => `<button class="topic" data-i="${i}"><span class="e">${t[0]}</span>${esc(t[1])}</button>`).join("")}</div>` : ""}
