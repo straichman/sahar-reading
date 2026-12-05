@@ -100,7 +100,7 @@ function question() {
      <div class="fb" id="fb"></div>
      <div class="nav"><button class="btn" id="next" style="display:none">${qi + 1 < D.questions.length ? "לַשְּׁאֵלָה הַבָּאָה ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">שְׁאֵלָה ${qi + 1} מִתּוֹךְ ${D.questions.length}</div><div class="bar"><i style="width:${qi / D.questions.length * 100}%"></i></div></div>`;
-  $("#next").onclick = () => { qi++; qi < D.questions.length ? question() : finish() };
+  $("#next").onclick = () => { qi++; qi < D.questions.length ? question() : (D.math && D.math.length && window.mathStart ? mathStart() : finish()) };
   if (Q.t === "mc") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge(+b.dataset.i === Q.a, b));
   if (Q.t === "tf") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge((b.dataset.v === "1") === Q.a, b));
   if (Q.t === "order") document.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => place(c, Q));
@@ -150,6 +150,8 @@ function place(c, Q) {
 // ---------- סוף השיעור ----------
 function finish() {
   $("#txt").classList.remove("findmode");
+  const g = document.querySelector(".grid"); if (g) g.classList.remove("mathmode");
+  const hasMath = D.math && D.math.length && typeof mres !== "undefined" && mres.length;
   const score = res.filter(Boolean).length, total = D.questions.length;
   if (!window.DEMO) { const stk = get("sahar-stickers", {}); stk[D.n] = D.sticker; put("sahar-stickers", stk) }
   burst(160);
@@ -157,6 +159,8 @@ function finish() {
      <div style="font-size:32px;font-weight:700">סִיַּמְתָּ אֶת הַקְּרִיאָה שֶׁל הַיּוֹם!</div>
      <div class="stars">${res.map(r => r ? "⭐" : "☆").join("")}</div>
      <div style="font-size:22px">${score} כּוֹכָבִים מִתּוֹךְ ${total}</div>
+     ${hasMath ? `<div class="stars" style="font-size:40px">🧮 ${mres.map(r => r ? "⭐" : "☆").join("")}</div>
+     <div style="font-size:22px">חֶשְׁבּוֹן: ${mres.filter(Boolean).length} מִתּוֹךְ ${mres.length}</div>` : ""}
      <div class="sticker">${D.sticker}</div>
      <div style="font-size:22px">קִבַּלְתָּ מַדְבֵּקָה חֲדָשָׁה לָאַלְבּוֹם!</div>
      ${D.word ? `<div class="wbox" style="margin-top:12px">⭐ הַמִּלָּה שֶׁל הַיּוֹם: <b>${esc(D.word.w)}</b> ${D.word.e || ""}</div>` : ""}
@@ -179,7 +183,8 @@ async function send(score, total) {
     $("#sent").textContent = "זוֹ רַק דֻּגְמָה, שׁוּם דָּבָר לֹא נִשְׁלַח 🙂";
     $("#send").textContent = "📬 נִשְׁלַח"; $("#send").disabled = true; burst(120); return;
   }
-  const detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"} ${q.q}`).join("\n");
+  let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"} ${q.q}`).join("\n");
+  if (D.math && D.math.length && typeof mathDetail === "function" && mres.length) detail += "\n" + mathDetail();
   put("sahar-last", { n: D.n, score, total, topic, at: Date.now() });
   if (FORM.url) {
     const p = new URLSearchParams();

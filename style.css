@@ -98,3 +98,38 @@ body{background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachm
 .wplay{font-size:22px}
 .wtry{margin-top:14px;font-size:22px;color:var(--muted)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+
+/* ---------- חשבון ביום (05.12.2026) ---------- */
+.grid.mathmode{grid-template-columns:1fr}
+.grid.mathmode .passage{display:none}
+.mcard{max-width:760px;margin:0 auto;width:100%}
+.mx{font-family:"Rubik",Arial,sans-serif;font-weight:700;white-space:nowrap}
+.mstory{font-size:28px;line-height:1.8;background:var(--sel);border-radius:16px;padding:12px 16px;margin-bottom:14px}
+.mexpr{text-align:center;font-size:54px;margin:10px 0 18px}
+.mbox{display:inline-block;min-width:96px;padding:0 10px;border:4px dashed var(--accent);border-radius:16px;color:var(--accent);text-align:center}
+.mbox.good{border-style:solid;border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.mbox.bad{border-style:solid;border-color:var(--bad);color:var(--bad);background:var(--bad-soft);text-decoration:line-through}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:380px;margin:0 auto;direction:ltr}
+.key{font:inherit;font-family:"Rubik",Arial,sans-serif;font-size:34px;font-weight:700;padding:12px 0;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 5px 0 var(--line)}
+.key:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.key.ok{background:var(--ok);border-color:var(--ok);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.mfig{text-align:center;margin:0 0 12px}
+.mopts.shapes{grid-template-columns:repeat(2,1fr)}
+.mopts.nums{grid-template-columns:repeat(4,1fr)}
+.mopts .opt{justify-content:center;padding:10px}
+.mnum{font-family:"Rubik",Arial,sans-serif;font-size:40px;font-weight:700}
+.solbox{margin-top:16px;border:3px solid #ffb300;background:linear-gradient(0deg,rgba(255,179,0,.10),var(--card));border-radius:20px;padding:16px}
+.soltag{display:inline-block;background:#ffb300;color:#3a2a00;font-weight:700;font-size:22px;padding:4px 16px;border-radius:99px;margin-bottom:8px}
+.steps{margin:6px 0;padding-inline-start:30px;font-size:24px;line-height:2}
+.steps .mx{font-size:26px;background:var(--sel);border-radius:10px;padding:0 8px}
+.mans{font-size:26px;margin-top:8px;font-weight:700}
+.mans .mx{color:var(--ok);font-size:32px}
+.bwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;direction:ltr;margin:6px 0}
+.bnum{text-align:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 10px}
+.bnum b{display:block;font-family:"Rubik",Arial,sans-serif;font-size:28px}
+.bop{font-size:36px;font-weight:700}
+.blk{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;max-width:230px;justify-content:center}
+.blk .ten,.blegend .ten{display:inline-block;width:9px;height:60px;border-radius:3px;background:repeating-linear-gradient(0deg,#3a7bff 0 5px,#2b5fd0 5px 6px)}
+.blk .one,.blegend .one{display:inline-block;width:9px;height:9px;border-radius:2px;background:#ff8a00}
+.blegend{text-align:center;font-size:18px;color:var(--muted)}
+.blegend .ten{height:22px;vertical-align:middle}
