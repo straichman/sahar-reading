@@ -133,3 +133,9 @@ body{background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachm
 .blk .one,.blegend .one{display:inline-block;width:9px;height:9px;border-radius:2px;background:#ff8a00}
 .blegend{text-align:center;font-size:18px;color:var(--muted)}
 .blegend .ten{height:22px;vertical-align:middle}
+
+/* סרגל המאמץ (12.12.2026) */
+.effort{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.eff{font:inherit;font-size:22px;padding:14px 8px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.eff .e{display:block;font-size:46px}
+.eff.sel{border-color:var(--accent);background:var(--sel);transform:scale(1.04)}

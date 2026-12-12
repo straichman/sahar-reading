@@ -11,7 +11,7 @@ const bare = s => s.replace(/[֑-ׇ]/g, "").replace(/[^א-ת]/g, "");
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const LET = ["א", "ב", "ג", "ד", "ה", "ו"];
 
-let D, qi = -1, res = [], tried = false, topic = null;
+let D, qi = -1, res = [], tried = false, topic = null, effort = null;
 
 // ---------- קול: לחיצה על מילה מקריאה אותה ----------
 let heVoice = null;
@@ -164,6 +164,9 @@ function finish() {
      <div class="sticker">${D.sticker}</div>
      <div style="font-size:22px">קִבַּלְתָּ מַדְבֵּקָה חֲדָשָׁה לָאַלְבּוֹם!</div>
      ${D.word ? `<div class="wbox" style="margin-top:12px">⭐ הַמִּלָּה שֶׁל הַיּוֹם: <b>${esc(D.word.w)}</b> ${D.word.e || ""}</div>` : ""}
+     <hr style="border:none;border-top:2px dashed var(--line);margin:18px 0">
+     <div style="font-size:26px;font-weight:700">אֵיךְ הָיָה לְךָ הַיּוֹם? 📏</div>
+     <div class="effort">${EFFORT.map((x, i) => `<button class="eff" data-i="${i}"><span class="e">${x[0]}</span>${x[1]}</button>`).join("")}</div>
      ${D.next && D.next.length ? `<hr style="border:none;border-top:2px dashed var(--line);margin:18px 0">
      <div style="font-size:26px;font-weight:700">עַל מָה תִּרְצֶה לִקְרֹא מָחָר? 🤔</div>
      <div class="topics">${D.next.map((t, i) => `<button class="topic" data-i="${i}"><span class="e">${t[0]}</span>${esc(t[1])}</button>`).join("")}</div>` : ""}
@@ -175,8 +178,14 @@ function finish() {
     document.querySelectorAll(".topic").forEach(x => x.classList.remove("sel")); b.classList.add("sel");
     topic = D.next[+b.dataset.i][1]; say(topic);
   });
+  document.querySelectorAll(".eff").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".eff").forEach(x => x.classList.toggle("sel", x === b));
+    effort = EFFORT[+b.dataset.i][2]; say(EFFORT[+b.dataset.i][1]);
+  });
   $("#send").onclick = () => send(score, total);
 }
+// סרגל המאמץ (עמית, 12.12.2026): הבחירה נשלחת בשורה האחרונה של הפירוט, "מאמץ: ..."
+const EFFORT = [["😴", "קַל מִדַּי", "קל מדי"], ["🙂", "בְּדִיּוּק", "בדיוק"], ["😅", "קָשֶׁה", "קשה"]];
 
 async function send(score, total) {
   if (window.DEMO) { // דוגמה: שום דבר לא נשלח לטופס ושום דבר לא נשמר
@@ -185,6 +194,7 @@ async function send(score, total) {
   }
   let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"} ${q.q}`).join("\n");
   if (D.math && D.math.length && typeof mathDetail === "function" && mres.length) detail += "\n" + mathDetail();
+  detail += "\nמאמץ: " + (effort || "-");
   put("sahar-last", { n: D.n, score, total, topic, at: Date.now() });
   if (FORM.url) {
     const p = new URLSearchParams();
