@@ -18,7 +18,16 @@
   <div id="app"><div class="loading">טוֹעֵן... 📚</div></div>
 </div>
 <script>window.DEMO = true;</script>
-<script src="math.js?v=4"></script>
-<script src="engine.js?v=4"></script>
+<script>
+window.GUIDE_L = { btn: "🪜 עֶזְרָה בִּשְׁלַבִּים", more: "🪜 עוֹד שָׁלָב", none: "זֶהוּ! עַכְשָׁו נַסֵּה לְבַד 💪", title: "🧭 בּוֹא נַחְשֹׁב יַחַד:",
+  full: "💡 כָּךְ פּוֹתְרִים, שָׁלָב אַחַר שָׁלָב:", hint: "💡 רֶמֶז:", again: "נַסֵּה שׁוּב, יֵשׁ לְךָ עוֹד נִסָּיוֹן.", ans: "הַתְּשׁוּבָה:" };
+window.GUIDE_GEN = {
+  he: ["מָה שׁוֹאֲלִים? קְרָא שׁוּב אֶת הַשְּׁאֵלָה לְאַט.", "חַפֵּשׂ בַּקֶּטַע אֶת הַמָּקוֹם שֶׁמְּדַבֵּר עַל זֶה.", "אֵיזוֹ תְּשׁוּבָה מַתְאִימָה לְמָה שֶׁקָּרָאתָ?"],
+  math: ["מָה רוֹאִים בַּצִּיּוּר?", "סְפֹר לְאַט, אֶחָד אַחֲרֵי הַשֵּׁנִי.", "אֵיזוֹ תְּשׁוּבָה מַתְאִימָה לְמָה שֶׁסָּפַרְתָּ?"] };
+window.GUIDE_FMT = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/⟦(.*?)⟧/g, '<bdi dir="ltr" class="mx">$1</bdi>');
+</script>
+<script src="guide.js?v=1"></script>
+<script src="math.js?v=5"></script>
+<script src="engine.js?v=5"></script>
 </body>
 </html>

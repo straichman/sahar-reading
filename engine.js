@@ -11,7 +11,7 @@ const bare = s => s.replace(/[֑-ׇ]/g, "").replace(/[^א-ת]/g, "");
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const LET = ["א", "ב", "ג", "ד", "ה", "ו"];
 
-let D, qi = -1, res = [], tried = false, topic = null, effort = null;
+let D, qi = -1, res = [], tried = false, topic = null, effort = null, hl = [], gw = 0;
 
 // ---------- קול: לחיצה על מילה מקריאה אותה ----------
 let heVoice = null;
@@ -97,10 +97,13 @@ function question() {
       `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
   $("#panel").innerHTML = `<div class="card">
      <div class="qbox"><span class="qn">${qi + 1}</span>${esc(Q.q)}</div>${body}
+     <div id="gw"></div><div id="gmsg"></div>
      <div class="fb" id="fb"></div>
      <div class="nav"><button class="btn" id="next" style="display:none">${qi + 1 < D.questions.length ? "לַשְּׁאֵלָה הַבָּאָה ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">שְׁאֵלָה ${qi + 1} מִתּוֹךְ ${D.questions.length}</div><div class="bar"><i style="width:${qi / D.questions.length * 100}%"></i></div></div>`;
   $("#next").onclick = () => { qi++; qi < D.questions.length ? question() : (D.math && D.math.length && window.mathStart ? mathStart() : finish()) };
+  gw = 0; hl[qi] = hl[qi] || { n: 0, w: 0 };
+  Guide.box($("#gw"), Guide.stepsOf(Q, "he"), { shown: 0, speak: say, onReveal: n => hl[qi].n = n });
   if (Q.t === "mc") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge(+b.dataset.i === Q.a, b));
   if (Q.t === "tf") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge((b.dataset.v === "1") === Q.a, b));
   if (Q.t === "order") document.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => place(c, Q));
@@ -120,7 +123,38 @@ function judge(ok, el) {
   } else {
     if (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong") }
     fb.className = "fb bad"; fb.textContent = "כִּמְעַט! נַסֵּה שׁוּב 💪";
+    gw++; hl[qi].w = gw; guided(D.questions[qi]);
   }
+}
+
+// ---------- למידה מודרכת (עמית, 17.12.2026): טעות ראשונה רמז, טעות שנייה הסבר מלא והתשובה מסומנת ----------
+function rightAnswer(Q) {
+  if (Q.t === "mc") return Q.o[Q.a][1];
+  if (Q.t === "tf") return Q.a ? "נָכוֹן" : "לֹא נָכוֹן";
+  if (Q.t === "find") return Q.w;
+  if (Q.t === "order") return Q.w.join(" ");
+  return "";
+}
+function markRight(Q) {
+  let el = null;
+  if (Q.t === "mc") el = document.querySelector(`.opt[data-i="${Q.a}"]`);
+  if (Q.t === "tf") el = document.querySelector(`.opt[data-v="${Q.a ? 1 : 0}"]`);
+  if (Q.t === "find") el = [...document.querySelectorAll(".w")].find(w => bare(w.textContent) === bare(Q.w));
+  if (el) el.classList.add("g-right");
+}
+function guided(Q) {
+  const box = $("#gmsg"); if (!box) return;
+  if (gw === 1) { box.innerHTML = ""; Guide.hint(box, Guide.hintOf(Q, "he"), { speak: say }) }
+  else if (gw === 2) {
+    box.innerHTML = ""; $("#gw").innerHTML = ""; Guide.full(box, Guide.fullOf(Q, "he"), esc(rightAnswer(Q)), { speak: say });
+    $("#fb").textContent = "עַכְשָׁו עֲשֵׂה זֹאת לְפִי הַהֶסְבֵּר 👇";
+  }
+  if (gw >= 2) markRight(Q);
+}
+function helpNote(i) {
+  const h = hl[i]; if (!h) return "";
+  const x = []; if (h.n) x.push(`עזרה: ${h.n} שלבים`); if (h.w === 1) x.push("אחרי רמז"); if (h.w >= 2) x.push("אחרי הסבר");
+  return x.length ? ` [${x.join(", ")}]` : "";
 }
 
 function pickWord(w) {
@@ -192,7 +226,7 @@ async function send(score, total) {
     $("#sent").textContent = "זוֹ רַק דֻּגְמָה, שׁוּם דָּבָר לֹא נִשְׁלַח 🙂";
     $("#send").textContent = "📬 נִשְׁלַח"; $("#send").disabled = true; burst(120); return;
   }
-  let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"} ${q.q}`).join("\n");
+  let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"}${helpNote(i)} ${q.q}`).join("\n");
   if (D.math && D.math.length && typeof mathDetail === "function" && mres.length) detail += "\n" + mathDetail();
   detail += "\nמאמץ: " + (effort || "-");
   put("sahar-last", { n: D.n, score, total, topic, at: Date.now() });

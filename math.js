@@ -7,7 +7,7 @@
 //   משולשים: {"t":"tri", "lvl":3, "q":"שאלה מנוקדת", "fig":"שם ציור (רשות)", "o":[...], "a":1, "why":["שלב","שלב"]}
 //     o: שמות צורות (מוצגות כציור) או טקסט/מספר. why: דרך הפתרון שמוצגת כשהוא טועה.
 const MSG_OK = ["מְצֻיָּן! 🧮", "אַלּוּף חֶשְׁבּוֹן! 🏆", "כׇּל הַכָּבוֹד! ⭐", "יֹפִי שֶׁל חֶשְׁבּוֹן! 👏"];
-let mi = 0, mres = [], mlocked = false;
+let mi = 0, mres = [], mlocked = false, mw = 0, mhl = [];
 
 // ---------- ציורי צורות (viewBox 0 0 100 100) ----------
 const SH = {
@@ -107,13 +107,20 @@ function solve0(M) {
   const [S, r] = stepsSub2(n[0], n[1]);
   return { expr: `${n[0]} − ${n[1]} = ?`, ans: r, steps: S };
 }
+// למידה מודרכת (עמית, 17.12.2026): שאלות מכוונות מתוך דרך הפתרון, בלי התוצאה
+const MX = s => `⟦${s}⟧`;
+function mathGuide(M) {
+  if (M.t === "tri") return Guide.stepsOf(M, "math");
+  const st = (M._s || solve(M)).steps;
+  return st.map(([t, e]) => t + " " + MX(e.replace(/=[^=]*$/, "= ?")));
+}
 function blocks(n) { // עשרות כמקלות, אחדות כקוביות
   return `<span class="blk">${'<i class="ten"></i>'.repeat(Math.floor(n / 10))}${'<i class="one"></i>'.repeat(n % 10)}</span>`;
 }
 
 // ---------- המסך ----------
 function mathStart() {
-  mi = 0; mres = [];
+  mi = 0; mres = []; mhl = [];
   document.querySelector(".grid").classList.add("mathmode");
   $("#panel").innerHTML = `<div class="card" style="text-align:center">
      <div style="font-size:70px">🧮</div>
@@ -125,7 +132,7 @@ function mathStart() {
 }
 
 function mathQ() {
-  const M = D.math[mi]; mlocked = false;
+  const M = D.math[mi]; mlocked = false; mw = 0; mhl[mi] = { n: 0, w: 0 };
   let body = "";
   if (M.t === "tri") {
     const fig = M.fig ? svgShape(M.fig, true) : "";
@@ -140,13 +147,15 @@ function mathQ() {
   }
   $("#panel").innerHTML = `<div class="card mcard">
      <div class="qbox"><span class="qn">🧮</span>${esc(M.q || (M.t === "sub" ? "כַּמָּה זֶה?" : M.miss ? "אֵיזֶה מִסְפָּר חָסֵר?" : "כַּמָּה זֶה?"))}</div>
-     ${body}<div class="fb" id="fb"></div><div id="sol"></div>
+     ${body}<div id="gw"></div><div id="gmsg"></div><div class="fb" id="fb"></div><div id="sol"></div>
      <div class="nav"><button class="btn" id="mnext" style="display:none">${mi + 1 < D.math.length ? "לַתַּרְגִּיל הַבָּא ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">תַּרְגִּיל ${mi + 1} מִתּוֹךְ ${D.math.length}</div><div class="bar"><i style="width:${mi / D.math.length * 100}%"></i></div></div>`;
   $("#mnext").onclick = () => { mi++; mi < D.math.length ? mathQ() : finish() };
+  if (M.t !== "tri") M._s = M._s || solve(M);
+  Guide.box($("#gw"), mathGuide(M), { speak: say, onReveal: n => mhl[mi].n = n });
   if (M.t === "tri") document.querySelectorAll(".mopts .opt").forEach(b => b.onclick = () => mathJudge(+b.dataset.i === M.a, b));
   else {
-    let v = "";
+    let v = ""; M._reset = () => { v = "" };
     document.querySelectorAll(".key").forEach(b => b.onclick = () => {
       if (mlocked) return;
       const k = b.dataset.k;
@@ -159,9 +168,19 @@ function mathQ() {
 }
 
 function mathJudge(ok, el, val) {
-  if (mlocked) return; mlocked = true;
-  const M = D.math[mi]; mres[mi] = ok;
+  if (mlocked) return;
+  const M = D.math[mi]; if (!mw) mres[mi] = ok;
   const fb = $("#fb");
+  if (!ok && mw === 0) { // טעות ראשונה: רמז וניסיון שני
+    mw = 1; mhl[mi].w = 1;
+    if (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong") }
+    else { $("#mval").classList.add("bad"); setTimeout(() => { if (M._reset) M._reset(); $("#mval").innerHTML = "&nbsp;"; $("#mval").classList.remove("bad") }, 900) }
+    fb.className = "fb bad"; fb.textContent = "כִּמְעַט! נַסֵּה שׁוּב 💪";
+    $("#gmsg").innerHTML = ""; Guide.hint($("#gmsg"), M.hint || (mathGuide(M)[0] || {}).t || mathGuide(M)[0], { speak: say });
+    return;
+  }
+  mlocked = true; if (!ok) { mw = 2; mhl[mi].w = 2 } $("#gw").innerHTML = "";
+  $("#gmsg").innerHTML = "";
   document.querySelector(".mcard .bar i").style.width = (mi + 1) / D.math.length * 100 + "%";
   if (ok) {
     if (el) el.classList.add("right"); else $("#mval").classList.add("good");
@@ -196,6 +215,9 @@ function mathDetail() {
   return (D.math || []).map((M, i) => {
     const tag = M.t === "tri" ? `משולשים ר${M.lvl}` : `${M.t === "add" ? "חיבור" : "חיסור"} ר${M.lvl}`;
     const what = M.t === "tri" ? M.q : (M._s || solve(M)).expr.replace("?", (M._s || solve(M)).ans);
-    return `ח${i + 1}. ${mres[i] ? "✓" : "✗"} [${tag}] ${what}`;
+    const h = mhl[i] || {}, x = [];
+    if (h.n) x.push(`עזרה: ${h.n} שלבים`); if (h.w === 1) x.push(mres[i] ? "" : "אחרי רמז"); if (h.w >= 2) x.push("אחרי הסבר");
+    const note = x.filter(Boolean).length ? ` [${x.filter(Boolean).join(", ")}]` : "";
+    return `ח${i + 1}. ${mres[i] ? "✓" : "✗"}${note} [${tag}] ${what}`;
   }).join("\n");
 }
