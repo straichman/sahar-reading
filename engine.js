@@ -229,12 +229,14 @@ async function send(score, total) {
   let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"}${helpNote(i)} ${q.q}`).join("\n");
   if (D.math && D.math.length && typeof mathDetail === "function" && mres.length) detail += "\n" + mathDetail();
   detail += "\nמאמץ: " + (effort || "-");
+  if ($("#send").disabled) return;
+  $("#send").disabled = true;
   put("sahar-last", { n: D.n, score, total, topic, at: Date.now() });
   if (FORM.url) {
     const p = new URLSearchParams();
     p.append(FORM.f.name, "סהר"); p.append(FORM.f.day, D.n); p.append(FORM.f.score, score); p.append(FORM.f.total, total);
     p.append(FORM.f.detail, detail); p.append(FORM.f.topic, topic || "-");
-    try { await fetch(FORM.url, { method: "POST", mode: "no-cors", body: p }) } catch (e) { $("#sent").textContent = "לֹא הִצְלַחְתִּי לִשְׁלֹחַ, נַסֵּה שׁוּב"; return }
+    try { await fetch(FORM.url, { method: "POST", mode: "no-cors", body: p }) } catch (e) { $("#send").disabled = false; $("#sent").textContent = "לֹא הִצְלַחְתִּי לִשְׁלֹחַ, נַסֵּה שׁוּב"; return }
   }
   $("#sent").textContent = topic ? `נִשְׁלַח! מָחָר נִקְרָא עַל ${topic} 🎉` : "נִשְׁלַח לְאַבָּא! 🎉";
   $("#send").textContent = "📬 נִשְׁלַח"; $("#send").disabled = true; burst(120);
