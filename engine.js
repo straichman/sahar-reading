@@ -1,3 +1,4 @@
+// המורה ליסה וחזרה מרווחת (עמית, 25.12.2026): שדה teacher בשיעור, ובכל שאלה say, right, wrong, rev. הרכיב: teacher.js.
 // קריאה ביום של סהר. השיעור נטען מ-days/dNNN.json לפי ?d=N (בלי d: השיעור האחרון).
 // FORM: טופס גוגל 1ehaRiq6VoRiX5F14oSNqiBe8id9B1Z0I_rqJVwir4a8 שאליו נשלחות התשובות.
 const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLSdquUCjPDaR3wC7msivFJ47ixpv1po8QLmr3js8N9Ep6L2PcQ/formResponse",
@@ -11,7 +12,7 @@ const bare = s => s.replace(/[֑-ׇ]/g, "").replace(/[^א-ת]/g, "");
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const LET = ["א", "ב", "ג", "ד", "ה", "ו"];
 
-let D, qi = -1, res = [], tried = false, topic = null, effort = null, hl = [], gw = 0;
+let TCH = {}, D, qi = -1, res = [], tried = false, topic = null, effort = null, hl = [], gw = 0;
 
 // ---------- קול: לחיצה על מילה מקריאה אותה ----------
 let heVoice = null;
@@ -46,12 +47,16 @@ function layout() {
   let k = 0;
   const txt = D.passage.map(s => s.split(" ").map(w => `<span class="w" data-i="${k++}">${esc(w)}</span>`).join(" ")).join(" ");
   $("#app").innerHTML = `
+   <div id="teacher"></div>
    <div class="hero"><h1>${esc(D.title)}</h1><p>${esc(D.subtitle || "")}</p><div class="big">${D.emoji}</div></div>
    <div class="grid two">
      <div class="card passage"><div class="tip">🔊 לֹא בָּטוּחַ אֵיךְ קוֹרְאִים מִלָּה? לְחַץ עָלֶיהָ וּתְשַׁמַּע</div><div class="txt" id="txt">${txt}</div></div>
      <div id="panel"></div>
    </div>`;
   $("#txt").onclick = e => { const w = e.target.closest(".w"); if (!w) return; if ($("#txt").classList.contains("findmode")) return pickWord(w); flash(w); say(w.textContent) };
+  TCH = D.teacher || {};
+  if (D.teacher) Teacher.mount($("#teacher"), { name: TCH.name, face: TCH.face, speak: say }); // שיעור ישן בלי מורה: בלי בועה
+  Teacher.say(TCH.hello);
   intro();
 }
 function flash(w) { w.classList.add("say"); setTimeout(() => w.classList.remove("say"), 900) }
@@ -77,6 +82,7 @@ function wordCard() {
      <div class="wbox ex" id="wex"><b>לְמָשָׁל:</b><br>${esc(W.ex)} <span class="wplay">🔊</span></div>
      <div class="wtry">נַסֵּה לְהַשְׁתַּמֵּשׁ בַּמִּלָּה הַיּוֹם! 😉</div>
      <div class="nav"><button class="btn go" id="toq">לַשְּׁאֵלוֹת ⬅</button></div></div>`;
+  Teacher.say(TCH.word);
   $("#wsay").onclick = $("#ww").onclick = () => say(W.w);
   $("#wex").onclick = () => say(W.ex);
   $("#toq").onclick = () => { qi = 0; question() };
@@ -96,12 +102,14 @@ function question() {
   if (Q.t === "order") body = `<div class="chips answer" id="ans"></div><div class="chips" id="pool">${shuffleOrder(Q.w).map(w =>
       `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
   $("#panel").innerHTML = `<div class="card">
+     ${Q.rev ? `<div class="revtag">🔁 ${esc(Q.rev.tag || "חֲזָרָה")}</div>` : ""}
      <div class="qbox"><span class="qn">${qi + 1}</span>${esc(Q.q)}</div>${body}
      <div id="gw"></div><div id="gmsg"></div>
      <div class="fb" id="fb"></div>
      <div class="nav"><button class="btn" id="next" style="display:none">${qi + 1 < D.questions.length ? "לַשְּׁאֵלָה הַבָּאָה ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">שְׁאֵלָה ${qi + 1} מִתּוֹךְ ${D.questions.length}</div><div class="bar"><i style="width:${qi / D.questions.length * 100}%"></i></div></div>`;
   $("#next").onclick = () => { qi++; qi < D.questions.length ? question() : (D.math && D.math.length && window.mathStart ? mathStart() : finish()) };
+  Teacher.say(Q.say || (qi === 0 ? TCH.start : ""));
   gw = 0; hl[qi] = hl[qi] || { n: 0, w: 0 };
   Guide.box($("#gw"), Guide.stepsOf(Q, "he"), { shown: 0, speak: say, onReveal: n => hl[qi].n = n });
   if (Q.t === "mc") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge(+b.dataset.i === Q.a, b));
@@ -118,12 +126,13 @@ function judge(ok, el) {
   if (ok) {
     if (el) el.classList.add("right");
     fb.className = "fb ok"; fb.textContent = ["כׇּל הַכָּבוֹד! ⭐", "מְצֻיָּן! 🌟", "יֹפִי! 👏", "אַלּוּף! 🏆"][qi % 4];
+    if (D.teacher) Teacher.say((gw && TCH.fixed && !D.questions[qi].right ? TCH.fixed : D.questions[qi].right) || fb.textContent.replace(/[^\u0590-\u05ff !]/g, "").trim());
     $("#next").style.display = ""; burst(50);
     document.querySelector(".bar i").style.width = (qi + 1) / D.questions.length * 100 + "%";
   } else {
     if (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong") }
     fb.className = "fb bad"; fb.textContent = "כִּמְעַט! נַסֵּה שׁוּב 💪";
-    gw++; hl[qi].w = gw; guided(D.questions[qi]);
+    gw++; hl[qi].w = gw; guided(D.questions[qi], el);
   }
 }
 
@@ -142,10 +151,21 @@ function markRight(Q) {
   if (Q.t === "find") el = [...document.querySelectorAll(".w")].find(w => bare(w.textContent) === bare(Q.w));
   if (el) el.classList.add("g-right");
 }
-function guided(Q) {
+// המורה: לכל תשובה שגויה יש תגובה משלה (Q.wrong: רשימה לפי התשובות ב-mc, או משפט אחד בשאר הסוגים).
+function wrongLine(Q, el) {
+  const w = Q.wrong; if (!w) return "";
+  if (Array.isArray(w)) return (el && el.dataset.i != null && w[+el.dataset.i]) || "";
+  return w;
+}
+function guided(Q, el) {
   const box = $("#gmsg"); if (!box) return;
-  if (gw === 1) { box.innerHTML = ""; Guide.hint(box, Guide.hintOf(Q, "he"), { speak: say }) }
+  if (gw === 1) {
+    box.innerHTML = ""; const line = wrongLine(Q, el);
+    if (line) { Teacher.say(line); $("#fb").textContent = "נַסֵּה שׁוּב 💪" }
+    else Guide.hint(box, Guide.hintOf(Q, "he"), { speak: say });
+  }
   else if (gw === 2) {
+    Teacher.show(TCH.together);
     box.innerHTML = ""; $("#gw").innerHTML = ""; Guide.full(box, Guide.fullOf(Q, "he"), esc(rightAnswer(Q)), { speak: say });
     $("#fb").textContent = "עַכְשָׁו עֲשֵׂה זֹאת לְפִי הַהֶסְבֵּר 👇";
   }
@@ -189,6 +209,7 @@ function finish() {
   const score = res.filter(Boolean).length, total = D.questions.length;
   if (!window.DEMO) { const stk = get("sahar-stickers", {}); stk[D.n] = D.sticker; put("sahar-stickers", stk) }
   burst(160);
+  { const b = TCH.bye || {}; Teacher.say(score === total ? b.all : score >= total - 2 ? b.most : b.some) }
   $("#panel").innerHTML = `<div class="card done">
      <div style="font-size:32px;font-weight:700">סִיַּמְתָּ אֶת הַקְּרִיאָה שֶׁל הַיּוֹם!</div>
      <div class="stars">${res.map(r => r ? "⭐" : "☆").join("")}</div>
@@ -207,7 +228,19 @@ function finish() {
      <div class="nav"><button class="btn go" id="send">📬 שְׁלַח לְאַבָּא</button>${window.DEMO
        ? `<a class="btn ghost" href="${location.href}" style="text-decoration:none">🔁 מֵהַהַתְחָלָה</a>`
        : `<a class="btn ghost" href="./" style="text-decoration:none">🏠 לָאַלְבּוֹם</a>`}</div>
-     <div class="fb ok" id="sent"></div></div>`;
+     <div class="fb ok" id="sent"></div>
+     ${D.ask && D.ask.length ? `<hr style="border:none;border-top:2px dashed var(--line);margin:18px 0">
+     <div style="font-size:26px;font-weight:700">רוֹצֶה לָדַעַת עוֹד? 💬</div>
+     <div style="font-size:20px;color:var(--muted)">בְּחַר שְׁאֵלָה וּשְׁאַל אֶת Gemini</div>
+     <div class="asks">${D.ask.map((a, i) => `<button class="ask" data-i="${i}">${esc(a)}</button>`).join("")}</div>
+     <div class="fb ok" id="askmsg"></div>` : ""}</div>`;
+  // שאלה ל-Gemini של הילדים (עמית, 25.12.2026): מעתיקים שאלה מוכנה על הנושא של היום ופותחים את Gemini
+  document.querySelectorAll(".ask").forEach(b => b.onclick = async () => {
+    const text = `אני סהר, ילד בכיתה ב׳. קראתי היום על ${D.topic}. ${D.ask[+b.dataset.i].replace(/[\u0591-\u05c7]/g, "")} תענה לי בשלושה משפטים קצרים ופשוטים, ותשאל אותי שאלה אחת בסוף. זה חלק משיעור: אם אבקש ממך תשובה לשאלה מהשיעור, אל תגלה לי אותה. תעזור לי להגיע אליה לבד, עם רמז או שאלה מכוונת.`;
+    let ok = true; try { await navigator.clipboard.writeText(text) } catch (e) { ok = false }
+    $("#askmsg").textContent = ok ? "הֶעְתַּקְתִּי לְךָ אֶת הַשְּׁאֵלָה. הַדְבֵּק אוֹתָהּ אֵצֶל Gemini." : "פְּתַח אֶת Gemini וּשְׁאַל אוֹתוֹ אֶת הַשְּׁאֵלָה.";
+    window.open("https://gemini.google.com/app", "_blank");
+  });
   document.querySelectorAll(".topic").forEach(b => b.onclick = () => {
     document.querySelectorAll(".topic").forEach(x => x.classList.remove("sel")); b.classList.add("sel");
     topic = D.next[+b.dataset.i][1]; say(topic);
@@ -226,7 +259,7 @@ async function send(score, total) {
     $("#sent").textContent = "זוֹ רַק דֻּגְמָה, שׁוּם דָּבָר לֹא נִשְׁלַח 🙂";
     $("#send").textContent = "📬 נִשְׁלַח"; $("#send").disabled = true; burst(120); return;
   }
-  let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"}${helpNote(i)} ${q.q}`).join("\n");
+  let detail = D.questions.map((q, i) => `${i + 1}. ${res[i] ? "✓" : "✗ (הצליח בניסיון נוסף)"}${helpNote(i)}${q.rev ? ` [חזרה מיום ${q.rev.d}]` : ""} ${q.q}`).join("\n");
   if (D.math && D.math.length && typeof mathDetail === "function" && mres.length) detail += "\n" + mathDetail();
   detail += "\nמאמץ: " + (effort || "-");
   if ($("#send").disabled) return;

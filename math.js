@@ -121,6 +121,7 @@ function blocks(n) { // עשרות כמקלות, אחדות כקוביות
 // ---------- המסך ----------
 function mathStart() {
   mi = 0; mres = []; mhl = [];
+  if (typeof Teacher !== "undefined" && typeof TCH !== "undefined") Teacher.say(TCH.math);
   document.querySelector(".grid").classList.add("mathmode");
   $("#panel").innerHTML = `<div class="card" style="text-align:center">
      <div style="font-size:70px">🧮</div>
