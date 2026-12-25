@@ -41,18 +41,41 @@ function tick() {
   if (parts.length) requestAnimationFrame(tick); else cx.clearRect(0, 0, cv.width, cv.height);
 }
 
+// ---------- מראה המחברת (עמית, 25.12.2026): כותרת, חדרים צבעוניים וסרגל מאמץ, כמו ב"המחברת של סהר". העיצוב: look.css ----------
+const ROOMS = { read: ["קְרִיאָה", "#1d3fbf"], word: ["הַמִּלָּה שֶׁל הַיּוֹם", "#7b4ce0"], q: ["שְׁאֵלוֹת", "#d63f34"], math: ["חֶשְׁבּוֹן", "#0c7f78"], end: ["סִיּוּם", "#b4430d"] };
+const ROBOT = `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="22" y="34" width="76" height="62" rx="18" fill="#ffc83d"/><rect x="34" y="48" width="52" height="28" rx="12" fill="#1b1f3b"/><circle cx="50" cy="62" r="7" fill="#5be0e0"/><circle cx="70" cy="62" r="7" fill="#5be0e0"/><path d="M50 84 Q60 91 70 84" stroke="#1b1f3b" stroke-width="4" fill="none" stroke-linecap="round"/><line x1="60" y1="34" x2="60" y2="18" stroke="#ffc83d" stroke-width="5"/><circle cx="60" cy="14" r="7" fill="#ff5a4e"/><rect x="10" y="54" width="12" height="24" rx="6" fill="#ff5a4e"/><rect x="98" y="54" width="12" height="24" rx="6" fill="#ff5a4e"/></svg>`;
+let eff = 0;
+const myRooms = () => ["read", D.word && "word", "q", D.math && D.math.length && "math", "end"].filter(Boolean);
+function addEff(n) { // גם ניסיון ובקשת עזרה מקדמים את הסרגל, לא רק תשובה נכונה
+  const max = (D.questions.length + (D.math || []).length) * 3; eff = Math.min(max, eff + n);
+  const p = Math.round(eff / max * 100), b = $("#effBar"); if (!b) return;
+  b.style.width = p + "%"; $("#effTxt").textContent = p < 34 ? "הִתְחַלְתִּי, יֹפִי!" : p < 75 ? "אֲנִי מִתְאַמֵּץ!" : "אַלּוּף מַאֲמָץ!";
+}
+function room(k) { // נקרא אחרי שהמסך צויר
+  const R = myRooms(), at = R.indexOf(k);
+  document.documentElement.style.setProperty("--room", ROOMS[k][1]);
+  document.querySelector(".lk").classList.toggle("small", k !== "read"); // אחרי הקריאה הכותרת קטנה, כדי שהשאלה תהיה גבוה
+  $("#rooms").innerHTML = R.map((x, i) => `<li class="${i < at ? "past" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""} style="--c:${ROOMS[x][1]}"><small>${i < at ? "✓ סִיַּמְתִּי" : "חֶדֶר " + (i + 1)}</small>${ROOMS[x][0]}</li>`).join("");
+  $("#panel").insertAdjacentHTML("afterbegin", `<div class="rhead"><b>חֶדֶר ${at + 1}: ${ROOMS[k][0]}</b></div>`);
+}
+
 // ---------- מסך השיעור ----------
 function layout() {
   document.documentElement.style.setProperty("--hero", D.color || "#2fa36b");
   let k = 0;
   const txt = D.passage.map(s => s.split(" ").map(w => `<span class="w" data-i="${k++}">${esc(w)}</span>`).join(" ")).join(" ");
   $("#app").innerHTML = `
+   <header class="lk"><div class="lktop">${ROBOT}<div><h1>${esc(D.title)}</h1><p>${esc(D.subtitle || "")}</p></div><div class="lkemoji">${D.emoji}</div></div>
+     <div class="lkeff"><b>סַרְגֵּל הַמַּאֲמָץ שֶׁלִּי</b> · <span id="effTxt"></span><div class="lkbar"><i id="effBar"></i></div>
+     <div class="lklvl"><span>הִתְחַלְתִּי</span><span>מִתְאַמֵּץ</span><span>אַלּוּף מַאֲמָץ</span></div></div></header>
+   <ol class="rooms" id="rooms"></ol>
    <div id="teacher"></div>
-   <div class="hero"><h1>${esc(D.title)}</h1><p>${esc(D.subtitle || "")}</p><div class="big">${D.emoji}</div></div>
    <div class="grid two">
      <div class="card passage"><div class="tip">🔊 לֹא בָּטוּחַ אֵיךְ קוֹרְאִים מִלָּה? לְחַץ עָלֶיהָ וּתְשַׁמַּע</div><div class="txt" id="txt">${txt}</div></div>
      <div id="panel"></div>
    </div>`;
+  const home = document.querySelector(".homelink"); if (home) $(".lk").prepend(home);
+  eff = 0; addEff(0);
   $("#txt").onclick = e => { const w = e.target.closest(".w"); if (!w) return; if ($("#txt").classList.contains("findmode")) return pickWord(w); flash(w); say(w.textContent) };
   TCH = D.teacher || {};
   if (D.teacher) Teacher.mount($("#teacher"), { name: TCH.name, face: TCH.face, speak: say }); // שיעור ישן בלי מורה: בלי בועה
@@ -67,6 +90,7 @@ function intro() {
      <div style="font-size:30px;font-weight:700">קְרָא אֶת הַקֶּטַע בְּקוֹל</div>
      <p style="font-size:22px;color:var(--muted)">לְאַט לְאַט, מִלָּה אַחֲרֵי מִלָּה.<br>${D.word ? `אַחַר כָּךְ נִלְמַד מִלָּה חֲדָשָׁה, וְיֵשׁ ${D.questions.length} שְׁאֵלוֹת.` : `אַחַר כָּךְ יֵשׁ ${D.questions.length} שְׁאֵלוֹת.`}</p>
      <div class="nav"><button class="btn go" id="start">${D.word ? "קָרָאתִי! לַמִּלָּה שֶׁל הַיּוֹם ⬅" : "קָרָאתִי! לַשְּׁאֵלוֹת ⬅"}</button></div></div>`;
+  room("read");
   $("#start").onclick = () => { if (D.word) return wordCard(); qi = 0; question() };
 }
 
@@ -82,7 +106,7 @@ function wordCard() {
      <div class="wbox ex" id="wex"><b>לְמָשָׁל:</b><br>${esc(W.ex)} <span class="wplay">🔊</span></div>
      <div class="wtry">נַסֵּה לְהַשְׁתַּמֵּשׁ בַּמִּלָּה הַיּוֹם! 😉</div>
      <div class="nav"><button class="btn go" id="toq">לַשְּׁאֵלוֹת ⬅</button></div></div>`;
-  Teacher.say(TCH.word);
+  Teacher.say(TCH.word); room("word");
   $("#wsay").onclick = $("#ww").onclick = () => say(W.w);
   $("#wex").onclick = () => say(W.ex);
   $("#toq").onclick = () => { qi = 0; question() };
@@ -108,10 +132,11 @@ function question() {
      <div class="fb" id="fb"></div>
      <div class="nav"><button class="btn" id="next" style="display:none">${qi + 1 < D.questions.length ? "לַשְּׁאֵלָה הַבָּאָה ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">שְׁאֵלָה ${qi + 1} מִתּוֹךְ ${D.questions.length}</div><div class="bar"><i style="width:${qi / D.questions.length * 100}%"></i></div></div>`;
+  room("q");
   $("#next").onclick = () => { qi++; qi < D.questions.length ? question() : (D.math && D.math.length && window.mathStart ? mathStart() : finish()) };
   Teacher.say(Q.say || (qi === 0 ? TCH.start : ""));
   gw = 0; hl[qi] = hl[qi] || { n: 0, w: 0 };
-  Guide.box($("#gw"), Guide.stepsOf(Q, "he"), { shown: 0, speak: say, onReveal: n => hl[qi].n = n });
+  Guide.box($("#gw"), Guide.stepsOf(Q, "he"), { shown: 0, speak: say, onReveal: n => { hl[qi].n = n; addEff(1) } });
   if (Q.t === "mc") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge(+b.dataset.i === Q.a, b));
   if (Q.t === "tf") document.querySelectorAll(".opt").forEach(b => b.onclick = () => judge((b.dataset.v === "1") === Q.a, b));
   if (Q.t === "order") document.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => place(c, Q));
@@ -122,6 +147,7 @@ function shuffleOrder(w) { let s; do { s = shuffle(w) } while (w.length > 1 && s
 function judge(ok, el) {
   if ($("#next").style.display !== "none") return;
   if (!tried) { res[qi] = ok; tried = true }
+  addEff(ok ? 3 : 1);
   const fb = $("#fb");
   if (ok) {
     if (el) el.classList.add("right");
@@ -234,6 +260,7 @@ function finish() {
      <div style="font-size:20px;color:var(--muted)">בְּחַר שְׁאֵלָה וּשְׁאַל אֶת Gemini</div>
      <div class="asks">${D.ask.map((a, i) => `<button class="ask" data-i="${i}">${esc(a)}</button>`).join("")}</div>
      <div class="fb ok" id="askmsg"></div>` : ""}</div>`;
+  room("end");
   // שאלה ל-Gemini של הילדים (עמית, 25.12.2026): מעתיקים שאלה מוכנה על הנושא של היום ופותחים את Gemini
   document.querySelectorAll(".ask").forEach(b => b.onclick = async () => {
     const text = `אני סהר, ילד בכיתה ב׳. קראתי היום על ${D.topic}. ${D.ask[+b.dataset.i].replace(/[\u0591-\u05c7]/g, "")} תענה לי בשלושה משפטים קצרים ופשוטים, ותשאל אותי שאלה אחת בסוף. זה חלק משיעור: אם אבקש ממך תשובה לשאלה מהשיעור, אל תגלה לי אותה. תעזור לי להגיע אליה לבד, עם רמז או שאלה מכוונת.`;

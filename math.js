@@ -128,6 +128,7 @@ function mathStart() {
      <div style="font-size:32px;font-weight:700">עַכְשָׁו חֶשְׁבּוֹן!</div>
      <p style="font-size:24px;color:var(--muted)">שְׁנֵי תַּרְגִּילִים קְטַנִּים. אִם טוֹעִים, נִלְמַד יַחַד אֵיךְ פּוֹתְרִים.</p>
      <div class="nav"><button class="btn go" id="mgo">יָאללָה ⬅</button></div></div>`;
+  room("math");
   $("#mgo").onclick = mathQ;
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -151,9 +152,10 @@ function mathQ() {
      ${body}<div id="gw"></div><div id="gmsg"></div><div class="fb" id="fb"></div><div id="sol"></div>
      <div class="nav"><button class="btn" id="mnext" style="display:none">${mi + 1 < D.math.length ? "לַתַּרְגִּיל הַבָּא ⬅" : "סִיַּמְתִּי! 🎉"}</button></div>
      <div class="prog">תַּרְגִּיל ${mi + 1} מִתּוֹךְ ${D.math.length}</div><div class="bar"><i style="width:${mi / D.math.length * 100}%"></i></div></div>`;
+  room("math");
   $("#mnext").onclick = () => { mi++; mi < D.math.length ? mathQ() : finish() };
   if (M.t !== "tri") M._s = M._s || solve(M);
-  Guide.box($("#gw"), mathGuide(M), { speak: say, onReveal: n => mhl[mi].n = n });
+  Guide.box($("#gw"), mathGuide(M), { speak: say, onReveal: n => { mhl[mi].n = n; addEff(1) } });
   if (M.t === "tri") document.querySelectorAll(".mopts .opt").forEach(b => b.onclick = () => mathJudge(+b.dataset.i === M.a, b));
   else {
     let v = ""; M._reset = () => { v = "" };
@@ -170,7 +172,7 @@ function mathQ() {
 
 function mathJudge(ok, el, val) {
   if (mlocked) return;
-  const M = D.math[mi]; if (!mw) mres[mi] = ok;
+  const M = D.math[mi]; if (!mw) mres[mi] = ok; addEff(ok ? 3 : 1);
   const fb = $("#fb");
   if (!ok && mw === 0) { // טעות ראשונה: רמז וניסיון שני
     mw = 1; mhl[mi].w = 1;
