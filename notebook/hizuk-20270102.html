@@ -89,6 +89,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:20px;border-radius:1
 h3{font-size:24px;margin:8px 0 12px}
 button:disabled{cursor:default}
 </style>
+<script src="answers.js?v=1"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -147,7 +148,7 @@ function build(q,i){
  box.append(p);
  const inputs=[],btns=[];
  const fb=el('div','fb'),steps=el('ul','steps'),exp=el('div','exp');exp.hidden=true;
- const field=(label,mode,k,ltr)=>{const l=el('label');l.append(el('div',null,label));const inp=el('input');inp.inputMode=mode;inp.autocomplete='off';inp.dir='ltr';inp.value=st.vals[k]||'';if(ltr)inp.style.width='200px';inp.oninput=()=>{st.vals[k]=inp.value;save()};l.append(inp);inputs.push(inp);return l};
+ const field=(label,mode,k,ltr)=>{const l=el('label');l.append(el('div',null,label));const inp=el('input');inp.inputMode=mode;inp.autocomplete='off';inp.dir='ltr';inp.value=st.vals[k]||'';if(mode==='numeric'){inp.dataset.max=String(q.t==='m'?q.r:q.v[k]).length}if(ltr)inp.style.width='200px';inp.oninput=()=>{st.vals[k]=inp.value;save()};l.append(inp);inputs.push(inp);return l};
  const shownHelp=()=>{steps.textContent='';H[q.t].slice(0,st.help).forEach((h,k)=>{const li=el('li');li.append(el('b',null,(k+1)+'. '),document.createTextNode(h+' '));const s=el('button','say','🔊');s.type='button';s.onclick=()=>speak(h);li.append(s);steps.append(li)})};
  const lock=()=>{inputs.forEach(x=>x.disabled=true);btns.forEach(x=>{x.disabled=true;if(x.textContent===q.r)x.classList.add('right')})};
  const finish=ok=>{st.done=true;box.classList.add(ok?'done-ok':'done-learn');lock();
@@ -199,6 +200,11 @@ async function send(){
  p.append(FORM.f.detail,r.detail);p.append(FORM.f.topic,'חיזוק למבחן');
  try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body:p});msg.textContent='נִשְׁלַח לְאַבָּא! 🍏'}
  catch(e){btn.disabled=false;msg.textContent='לֹא נִשְׁלַח. בּוֹדְקִים אִינְטֶרְנֶט וְלוֹחֲצִים שׁוּב.'}}
+/* 02.01.2027: תשובה נכונה שנקלטה פעמיים (3434) נספרת כנכונה. שאלה 1 שננעלה מסיבה אחרת נפתחת מחדש. שאר התשובות לא משתנות. */
+if(!S.fix0201){Q.forEach((q,i)=>{const s=S.q[i];if(q.t!=='m'||!s.done||isRight(q,s))return;
+ const v=String(s.last).split(' , '),d=(v[1]||'').replace(/\D/g,''),r=String(q.r);
+ if(norm(v[0])===`${q.a}-${q.b}`&&d.length>=r.length&&d===r.repeat(d.length/r.length)){Object.assign(s,{tries:1,help:0,done:true,first:true,last:`${v[0]} , ${r}`,vals:[v[0],r]})}
+ else if(i===0)S.q[0]={tries:0,help:0,done:false,first:false,last:'',vals:[]}});S.fix0201=1;save()}
 const ROOMS=[['חֶשְׁבּוֹן','var(--blue)',[[0,'בְּעָיוֹת חִסּוּר'],[2,'כִּתְבוּ בִּסְפָרוֹת']],0,4],['עִבְרִית','var(--violet)',[[4,'אֵיךְ כּוֹתְבִים נָכוֹן?'],[8,'הַשְׁלִימוּ כִּי אוֹ לָכֵן']],4,12],['סִיּוּם','var(--teal)',[],12,12]];
 const nav=$('#nav');
 function show(k){document.querySelectorAll('.room').forEach((r,i)=>r.classList.toggle('on',i===k));nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===k));scrollTo(0,0)}

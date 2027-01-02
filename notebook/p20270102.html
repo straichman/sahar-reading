@@ -123,6 +123,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:20px;border-radius:1
  <p class="note">הַהִתְקַדְּמוּת נִשְׁמֶרֶת בַּמַּכְשִׁיר הַזֶּה בִּלְבַד.</p>
 </main>
 <script src="../teacher.js?v=2"></script>
+<script src="answers.js?v=1"></script>
 <script src="exam.js?v=1"></script>
 <script src="wordbank.js?v=1"></script>
 <script>
@@ -882,7 +883,7 @@ function qCard(set,i,num){
  if(x.o){body='<div class="opts'+(x.p?' plain':'')+'">'+x.o.map((o,j)=>{
    const cls=done&&j===x.a?'right':s.wrong.includes(j)?'wrong':'';
    return '<button data-q="'+id+'" data-o="'+j+'" class="'+cls+'"'+(done||s.wrong.includes(j)?' disabled':'')+'>'+esc(o)+'</button>'}).join('')+'</div>';}
- else{body='<div class="numrow"><input id="in-'+id+'" inputmode="numeric" pattern="[0-9]*" aria-label="תשובה" '+(done?'disabled value="'+x.a+'"':'')+'>'+(done?'':'<button class="go" data-chk="'+id+'">בְּדִיקָה</button>')+'</div>';}
+ else{body='<div class="numrow"><input id="in-'+id+'" inputmode="numeric" pattern="[0-9]*" data-max="'+String(x.a).length+'" aria-label="תשובה" '+(done?'disabled value="'+x.a+'"':'')+'>'+(done?'':'<button class="go" data-chk="'+id+'">בְּדִיקָה</button>')+'</div>';}
  const steps=x.s.slice(0,s.help).map((t,j)=>'<li><b>שָׁלָב '+(j+1)+':</b> '+esc(t)+'</li>').join('');
  let fb='';
  if(s.res==='ok')fb='<div class="fb ok">'+(s.tries===1?'כָּל הַכָּבוֹד! צָדַקְתָּ בַּנִּסָּיוֹן הָרִאשׁוֹן.':'יָפֶה מְאוֹד! לֹא וִיתַּרְתָּ וּמָצָאתָ.')+'</div><div class="exp">'+esc(x.e)+'</div>';
