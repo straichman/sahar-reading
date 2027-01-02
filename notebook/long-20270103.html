@@ -459,7 +459,7 @@ function isRight(q,st){return isOk(q,st.last.split(' | '))}
 function build(q,i){
  const st=S.q[i],box=el('div','q');box.id='q'+i;const hs=H[q.g];
  box.append(el('div','qn','שְׁאֵלָה '+(i+1)));
- const p=el('p','sent',q.x.replace('___','______'));
+ const p=el('p','sent',q.x.replace('___','______').replace(/\d+(?:\s*[-+=,]\s*(?:\d+|__))+/g,'\u2066$&\u2069'));
  if(q.root)p.append(el('span','root','שׁוֹרֶשׁ '+q.root));
  box.append(p);
  const inputs=[],btns=[];
